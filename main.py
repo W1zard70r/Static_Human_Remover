@@ -2,11 +2,10 @@ import cv2
 import numpy as np
 import os
 import sys
-import subprocess
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
                               QLabel, QLineEdit, QPushButton, QCheckBox, QFileDialog, QMessageBox, QProgressBar, QListWidget, QListWidgetItem)
 from PySide6.QtCore import Qt, QThread, Signal, QObject
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtCore import QUrl
 
 class VideoProcessor(QObject):
@@ -65,19 +64,18 @@ class VideoProcessor(QObject):
             if not cv2.VideoWriter.isOpened(cv2.VideoWriter(output_video, fourcc, fps, (frame_width, frame_height))):
                 fourcc = cv2.VideoWriter_fourcc(*'XVID')
 
-            # Инициализируем временные файлы без звука
-            temp_cleaned = output_video.replace('.mp4', '_temp.mp4')
-            temp_removed = removed_video.replace('.mp4', '_temp.mp4')
-            cleaned_out = cv2.VideoWriter(temp_cleaned, fourcc, fps, (frame_width, frame_height))
-            removed_out = cv2.VideoWriter(temp_removed, fourcc, fps, (frame_width, frame_height))
+            # Инициализируем объекты для записи видео
+            cleaned_out = cv2.VideoWriter(output_video, fourcc, fps, (frame_width, frame_height))
+            removed_out = cv2.VideoWriter(removed_video, fourcc, fps, (frame_width, frame_height))
 
+            # Проверяем, успешно ли инициализированы записи
             if not cleaned_out.isOpened() or not removed_out.isOpened():
                 self.error.emit("Error initializing video writer. Check codec or permissions.")
                 return
 
             # Записываем первый кадр как фон
             cleaned_out.write(background)
-            print(f"Writing to {temp_cleaned} and {temp_removed}")  # Отладочный вывод путей
+            print(f"Writing to {output_video} and {removed_video}")  # Отладочный вывод путей
 
             # Если включена визуализация удалённых фреймов
             if visualize_removed:
@@ -132,14 +130,6 @@ class VideoProcessor(QObject):
             cap.release()
             cleaned_out.release()
             removed_out.release()
-
-            # Добавляем аудио с помощью ffmpeg
-            if os.path.exists(temp_cleaned) and os.path.exists(input_video):
-                subprocess.run(['ffmpeg', '-i', temp_cleaned, '-i', input_video, '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-y', output_video], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                os.remove(temp_cleaned)  # Удаляем временный файл
-            if os.path.exists(temp_removed) and os.path.exists(input_video):
-                subprocess.run(['ffmpeg', '-i', temp_removed, '-i', input_video, '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-y', removed_video], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                os.remove(temp_removed)  # Удаляем временный файл
 
             # Формируем сообщение об успешном завершении
             msg = f"Cleaned video saved to: {output_video}\nRemoved fragments saved to: {removed_video}"
