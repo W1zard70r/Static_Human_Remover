@@ -1,7 +1,10 @@
 venv
 test
-testoutput
-removed_frames_vis
+visualizations
+__pycache__
+outputs
+uploads
+processed
 *.mp4
 *.log
 *.pt

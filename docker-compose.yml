@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "9002:9002"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./processed:/app/processed
+      - ./visualizations:/app/visualizations
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DOCKER_API_VERSION=1.41

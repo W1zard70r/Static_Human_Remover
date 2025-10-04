@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Processing</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        .form-group {
+            margin: 15px 0;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="file"],
+        input[type="number"],
+        input[type="checkbox"] {
+            margin: 10px 0;
+            padding: 8px;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        video {
+            max-width: 100%;
+            margin-top: 20px;
+            border: 2px solid #333;
+            border-radius: 5px;
+        }
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+        .video-container {
+            margin-top: 20px;
+        }
+        .download-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 16px;
+            background-color: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .download-btn:hover {
+            background-color: #218838;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .gallery img {
+            max-width: 100%;
+            border: 2px solid #333;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Upload and Process Video</h1>
+        <div class="form-group">
+            <label for="videoInput">Select Video:</label>
+            <input type="file" id="videoInput" accept="video/*">
+        </div>
+        <div class="form-group">
+            <label for="minSize">Min Size (pixels):</label>
+            <input type="number" id="minSize" value="500" min="0">
+        </div>
+        <div class="form-group">
+            <label for="maxSize">Max Size (pixels):</label>
+            <input type="number" id="maxSize" value="50000" min="0">
+        </div>
+        <div class="form-group">
+            <label for="threshold">Threshold (0-255):</label>
+            <input type="number" id="threshold" value="25" min="0" max="255">
+        </div>
+        <div class="form-group">
+            <label for="visualizeRemoved">Visualize Removed Frames:</label>
+            <input type="checkbox" id="visualizeRemoved">
+        </div>
+        <button onclick="uploadVideo()">Upload and Process</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function uploadVideo() {
+            const videoInput = document.getElementById('videoInput');
+            const minSize = document.getElementById('minSize').value;
+            const maxSize = document.getElementById('maxSize').value;
+            const threshold = document.getElementById('threshold').value;
+            const visualizeRemoved = document.getElementById('visualizeRemoved').checked;
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '';
+
+            if (!videoInput.files[0]) {
+                resultDiv.innerHTML = '<p class="error">Please select a video file.</p>';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', videoInput.files[0]);
+            formData.append('min_size', minSize);
+            formData.append('max_size', maxSize);
+            formData.append('threshold', threshold);
+            formData.append('visualize_removed', visualizeRemoved);
+
+            try {
+                const response = await fetch('/upload-video/', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                let html = '';
+                if (data.cleaned_filename) {
+                    html += `
+                        <div class="video-container">
+                            <h2>Processed Video (Cleaned)</h2>
+                            <video controls>
+                                <source src="/processed/${data.cleaned_filename}" type="video/mp4">
+                                Your browser does not support the video tag.
+                            </video>
+                            <a href="/processed/${data.cleaned_filename}" download class="download-btn">Download Cleaned Video</a>
+                        </div>
+                    `;
+                }
+                if (data.removed_filename) {
+                    html += `
+                        <div class="video-container">
+                            <h2>Removed Frames Video</h2>
+                            <video controls>
+                                <source src="/processed/${data.removed_filename}" type="video/mp4">
+                                Your browser does not support the video tag.
+                            </video>
+                            <a href="/processed/${data.removed_filename}" download class="download-btn">Download Removed Frames Video</a>
+                        </div>
+                    `;
+                }
+                if (data.visualizations && data.visualizations.length > 0) {
+                    html += `
+                        <div class="video-container">
+                            <h2>Visualized Frames</h2>
+                            <div class="gallery">
+                                ${data.visualizations.map(file => `
+                                    <img src="/visualizations/${file}" alt="Frame">
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                resultDiv.innerHTML = html;
+
+                if (!data.cleaned_filename) {
+                    resultDiv.innerHTML = '<p class="error">Error processing video.</p>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<p class="error">Error: ' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>
