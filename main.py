@@ -323,18 +323,18 @@ class VideoCleanerApp(QMainWindow):
     def preview_cleaned(self):
         output_video = self.output_line.text()
         if os.path.exists(output_video):
-            print(f"Attempting to open {output_video} with xdg-open")
+            print(f"Attempting to open {output_video} with cvlc")
             process = QProcess()
-            process.startDetached("xdg-open", [output_video])
+            process.startDetached("cvlc", [output_video])
         else:
             QMessageBox.critical(self, "Preview Error", f"File {output_video} not found.")
 
     def preview_removed(self):
         removed_video = self.removed_line.text()
         if os.path.exists(removed_video):
-            print(f"Attempting to open {removed_video} with xdg-open")
+            print(f"Attempting to open {removed_video} with cvlc")
             process = QProcess()
-            process.startDetached("xdg-open", [removed_video])
+            process.startDetached("cvlc", [removed_video])
         else:
             QMessageBox.critical(self, "Preview Error", f"File {removed_video} not found.")
 
