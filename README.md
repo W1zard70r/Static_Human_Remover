@@ -62,6 +62,19 @@
 
 4. Доступ к приложению: Откройте браузер по адресу `http://localhost:9002`.
 
+### Запуск изображения 
+
+```docker run -d \
+  --name web \
+  -p 9002:9002 \
+  -v $(pwd)/uploads:/app/uploads \
+  -v $(pwd)/processed:/app/processed \
+  -v $(pwd)/visualizations:/app/visualizations \
+  -e PYTHONUNBUFFERED=1 \
+  -e DOCKER_API_VERSION=1.41 \
+  w1zard70r/video-clear:latest
+```
+
 ### Запуск без Docker (локально):
 
 1. Установите зависимости:
